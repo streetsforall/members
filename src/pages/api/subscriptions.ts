@@ -189,6 +189,7 @@ export default async function handler(
               month: 'long',
               year: 'numeric',
             });
+            const source = subscription.metadata.utm_source || '';
             const reason = subscription.cancellation_details?.reason;
 
             logger.info(
@@ -200,6 +201,7 @@ export default async function handler(
             const update =
               `*${name}* set their *Tier ${tier}* membership to end.
               *Start date:* ${createdDate}
+              *Source:* ${source}
               *End date:* ${cancelDate} 
               *Reason:* \`${reason}\`
             `.replace(/^ +/gm, '');
