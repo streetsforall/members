@@ -189,7 +189,7 @@ export default async function handler(
               month: 'long',
               year: 'numeric',
             });
-            const source = subscription.metadata.utm_source || '';
+            const source = subscription.metadata.utm_source || ''; // Added to Stripe subscription via confirmation page
             const reason = subscription.cancellation_details?.reason;
 
             logger.info(
