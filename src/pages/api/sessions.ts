@@ -3,16 +3,39 @@ import pino from 'pino';
 import Stripe from 'stripe';
 import { buffer } from 'micro';
 import { setMemberShirt, setMemberUpdate } from '@/server/db';
-import { sendWelcomeEmail } from '@/server/email';
+import { sendGiftCardEmail, sendWelcomeEmail } from '@/server/email';
 import { createOrder, ShirtSize } from '@/server/printful';
 import { addToMailingList } from '@/server/mailchimp';
-import { getCustomer, getSubscription } from '@/server/stripe';
+import {
+  generatePromotionCode,
+  getCustomer,
+  getPaymentIntentLineItems,
+  getSubscription,
+} from '@/server/stripe';
 import { calculateTier } from '@/server/utils';
 
 const parentLogger = pino();
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 const endpointSecret = process.env.STRIPE_SESSIONS_HOOK_SECRET as string;
+
+const giftCardTier1ProductId = process.env
+  .GIFT_CARD_TIER_1_PRODUCT_ID as string;
+const giftCardTier1CouponId = process.env.GIFT_CARD_TIER_1_COUPON_ID as string;
+const giftCardTier1TargetPaymentLink = process.env
+  .GIFT_CARD_TIER_1_TARGET_PAYMENT_LINK as string;
+
+const giftCardTier2ProductId = process.env
+  .GIFT_CARD_TIER_2_PRODUCT_ID as string;
+const giftCardTier2CouponId = process.env.GIFT_CARD_TIER_2_COUPON_ID as string;
+const giftCardTier2TargetPaymentLink = process.env
+  .GIFT_CARD_TIER_2_TARGET_PAYMENT_LINK as string;
+
+const giftCardTier3ProductId = process.env
+  .GIFT_CARD_TIER_3_PRODUCT_ID as string;
+const giftCardTier3CouponId = process.env.GIFT_CARD_TIER_3_COUPON_ID as string;
+const giftCardTier3TargetPaymentLink = process.env
+  .GIFT_CARD_TIER_3_TARGET_PAYMENT_LINK as string;
 
 export const config = {
   api: {
@@ -34,69 +57,73 @@ export default async function handler(
     res.setHeader('Allow', 'POST');
 
     return res.status(405).send('Method not allowed');
-  } else {
-    // Workaround because Stripe validation requires raw body which Next.js automatically parses
-    const rawBody = await buffer(req);
+  }
 
-    // Get the signature sent by Stripe
-    const signature = req.headers['stripe-signature'] as string;
+  // Workaround because Stripe validation requires raw body which Next.js automatically parses
+  const rawBody = await buffer(req);
 
-    let event;
-    // Validate webhook request
-    try {
-      event = (await stripe.webhooks.constructEvent(
-        rawBody,
-        signature,
-        endpointSecret,
-      )) as Stripe.CheckoutSessionCompletedEvent;
-    } catch (err) {
-      parentLogger.error(
-        { error: err.message },
-        'Webhook signature verification failed',
-      );
+  // Get the signature sent by Stripe
+  const signature = req.headers['stripe-signature'] as string;
 
-      return res.status(400).send('Webhook signature verification failed');
-    }
+  let event;
+  // Validate webhook request
+  try {
+    event = (await stripe.webhooks.constructEvent(
+      rawBody,
+      signature,
+      endpointSecret,
+    )) as Stripe.CheckoutSessionCompletedEvent;
+  } catch (err) {
+    parentLogger.error(
+      { error: err.message },
+      'Webhook signature verification failed',
+    );
 
-    const session = event.data.object;
+    return res.status(400).send('Webhook signature verification failed');
+  }
 
-    // Make sure checkout is a subscription
-    if (
-      session.mode !== 'subscription' ||
-      !session.subscription ||
-      !session.customer
-    ) {
-      return res.status(200).send('Not a member subscription');
-    }
+  const session = event.data.object;
 
-    const customerId =
-      typeof session.customer === 'string'
-        ? session.customer
-        : session.customer.id;
-    const subscriptionId =
-      typeof session.subscription === 'string'
-        ? session.subscription
-        : session.subscription.id;
+  // Create logger instance for request
+  const logger = parentLogger.child({
+    event_id: event.id,
+    event_type: event.type,
+  });
 
-    // Create logger instance for request
-    const logger = parentLogger.child({
-      request_id: event.request?.id,
-      event_id: event.id,
-      event_type: event.type,
-      customer_id: customerId,
-      subscription_id: subscriptionId,
-    });
+  logger.info({ step: 'incoming_request' }, 'Incoming request');
 
-    logger.info({ step: 'incoming_request' }, 'Incoming request');
-
-    // Handle the event
-    switch (event.type) {
+  // Handle the event
+  switch (event.type) {
+    /**
+     * Completed checkout
+     * Fires at the end of someone signing up and after the new subscriber is logged
+     * This is when the shirt size is set for new members (weirdly the only Stipe API call that forwards custom fields).
+     */
+    case 'checkout.session.completed': {
       /**
-       * Completed checkout
-       * Fires at the end of someone signing up and after the new subscriber is logged
-       * This is when the shirt size is set for new members (weirdly the only Stipe API call that forwards custom fields).
+       * Recurring subscription
        */
-      case 'checkout.session.completed': {
+      if (
+        session.mode === 'subscription' &&
+        session.subscription &&
+        session.customer
+      ) {
+        const customerId =
+          typeof session.customer === 'string'
+            ? session.customer
+            : session.customer.id;
+        const subscriptionId =
+          typeof session.subscription === 'string'
+            ? session.subscription
+            : session.subscription.id;
+
+        // Add to logger
+        logger.setBindings({
+          payment_type: 'recurring',
+          customer_id: customerId,
+          subscription_id: subscriptionId,
+        });
+
         // Get customer and subscription details from Stripe
         const customer = (await getCustomer({ customerId })) as Stripe.Customer;
         const subscription = await getSubscription({ subscriptionId }, logger);
@@ -194,12 +221,99 @@ export default async function handler(
         );
 
         return res.status(200).send('Checkout completed');
+      } else if (
+        /**
+         * One-off
+         */
+        session.mode === 'payment' &&
+        session.payment_intent &&
+        typeof session.payment_intent === 'string'
+      ) {
+        const paymentIntentId = session.payment_intent;
+        const senderName = session.customer_details?.name;
+
+        // Add to logger
+        logger.setBindings({
+          payment_type: 'one-time',
+        });
+
+        // Get items in order
+        const paymentIntentLineItems = await getPaymentIntentLineItems(
+          { paymentIntentId },
+          logger,
+        );
+        if (!paymentIntentLineItems) return;
+
+        // Maps gift gards to the coupons for which they should generate promo codes
+        interface GiftCardMaping {
+          productId: string; // Gift card purchased
+          couponId: string; // Coupon it should trigger
+          targetPaymentLink: string; // Payment link for the product the gift card can be used on
+        }
+        const giftCardConfig: GiftCardMaping[] = [
+          {
+            productId: giftCardTier1ProductId,
+            couponId: giftCardTier1CouponId,
+            targetPaymentLink: giftCardTier1TargetPaymentLink,
+          },
+          {
+            productId: giftCardTier2ProductId,
+            couponId: giftCardTier2CouponId,
+            targetPaymentLink: giftCardTier2TargetPaymentLink,
+          },
+          {
+            productId: giftCardTier3ProductId,
+            couponId: giftCardTier3CouponId,
+            targetPaymentLink: giftCardTier3TargetPaymentLink,
+          },
+        ];
+
+        // Check if items are gift cards
+        for (let i = 0; i < paymentIntentLineItems?.length; i++) {
+          const productCode = paymentIntentLineItems[i].product_code;
+          if (!productCode) continue;
+
+          // Product code is substring of product id
+          const mapping = giftCardConfig.find((element) =>
+            element.productId.includes(productCode),
+          );
+          if (!mapping) continue;
+
+          const { couponId, targetPaymentLink } = mapping;
+
+          const promoCode = await generatePromotionCode({ couponId }, logger);
+
+          // Send email
+          const recipientName = session.custom_fields.find(
+            (field) => field.key === 'recipientname',
+          )?.text?.value;
+          const recipientEmail = session.custom_fields.find(
+            (field) => field.key === 'recipientemail',
+          )?.text?.value;
+
+          if (!senderName || !promoCode || !recipientName || !recipientEmail)
+            continue;
+
+          await sendGiftCardEmail(
+            {
+              senderName,
+              recipientName,
+              recipientEmail,
+              promoCode,
+              targetPaymentLink,
+            },
+            logger,
+          );
+        }
+
+        return res.status(200).send('Checkout completed');
       }
+    }
 
-      default:
-        logger.error('Unhandled event type');
+    default: {
+      logger.error('Unhandled event type');
 
-        return res.status(400).send('Invalid event type');
+      return res.status(400).send('Invalid event type');
     }
   }
 }

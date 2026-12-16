@@ -312,4 +312,141 @@ async function sendLoginEmail(
   }
 }
 
-export { sendWelcomeEmail, sendLoginEmail };
+/**
+ * Send email to gift card recipient
+ * @param data.senderName - Sender name
+ * @param data.recipientName - Recipient name
+ * @param data.recipientEmail - Recipient email
+ * @param data.promoCode - Gift card code
+ * @param data.targetPaymentLink - Payment link where gift card can be used
+ * @param logger - Instance used for logging
+ * @returns
+ */
+async function sendGiftCardEmail(
+  data: {
+    senderName: string;
+    recipientName: string;
+    recipientEmail: string;
+    promoCode: string;
+    targetPaymentLink: string;
+  },
+  logger: Logger = defaultLogger,
+) {
+  // Create logger instance for request
+  const childLogger = logger.child({ step: 'send_gift_card_email' });
+
+  const {
+    senderName,
+    recipientName,
+    recipientEmail,
+    promoCode,
+    targetPaymentLink,
+  } = data;
+
+  const date = new Date().toLocaleString('en-US');
+
+  try {
+    await transporter.sendMail({
+      from: `"Streets For All Membership" ${process.env.EMAIL_FROM}`,
+      to: recipientEmail,
+      subject: `You received a subscription to the Streets For All Membership Club!`,
+      html: `
+        <html>
+          <body>
+            <div
+              style="
+                font-size: 1.2rem;
+                padding: 1rem 2rem;
+                max-width: 30rem;
+                margin: auto;
+                font-family:
+                  Helvetica Neue,
+                  Arial,
+                  sans-serif;
+              "
+            >
+              <a target="_blank" href="https://members.streetsforall.org/">
+                <img
+                  style="max-width: 50%; margin: auto; width: 15rem; display: block"
+                  src="cid:logo"
+                />
+              </a>
+
+              <p>Hi ${recipientName},</p>
+              <p>${senderName} has sent you a gift card for the Streets For All Membership Club!</p>
+
+              <p>Use this button to start your membership.</p>
+
+              <button
+                style="
+                  font-family:
+                    Helvetica Neue,
+                    Arial,
+                    sans-serif;
+                  font-size: 1.1rem;
+                  padding: 1rem 1.5rem;
+                  background-color: #0032ff;
+                  border-color: #183963;
+                  border-radius: 1rem;
+                  margin: auto;
+                  color: white;
+                  display: block;
+                  border: none;
+                "
+              >
+                <a
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style="cursor: pointer; color: white; text-decoration: none"
+                  href="${targetPaymentLink}?prefilled_promo_code=${promoCode}"
+                >
+                  Join
+                </a>
+              </button>
+
+              <p>
+                If the button does not work, try using this code on the checkout page: ${promoCode}
+              </p>
+
+              <br />
+
+              <p>
+                Thank you for supporting our ongoing advocacy,<br />
+                - The Streets For All team<br />
+                🚎 🚲 👩🏻‍🦽🚶🏾🌳
+              </p>
+            </div>
+          </body>
+        </html>
+      `,
+      attachments: [
+        {
+          filename: 'members_club_logo.png',
+          path: `${process.env.ROOT_URL}/members_club_logo.png`,
+          cid: 'logo',
+        },
+      ],
+    });
+
+    childLogger.info('Gift card email successfully sent');
+
+    await recordEmail(
+      {
+        date,
+        type: 'gift card email',
+        email: recipientEmail,
+        isSuccessful: true,
+      },
+      childLogger,
+    );
+
+    // Empty return to prevent user enumeration
+    return;
+  } catch (error) {
+    childLogger.error(error);
+
+    throw error;
+  }
+}
+
+export { sendWelcomeEmail, sendLoginEmail, sendGiftCardEmail };

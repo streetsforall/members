@@ -613,7 +613,7 @@ async function updateMemberSubscription(
 async function recordEmail(
   data: {
     date: string;
-    type: 'login request' | 'welcome email';
+    type: 'login request' | 'welcome email' | 'gift card email';
     email: string;
     isSuccessful: boolean;
   },

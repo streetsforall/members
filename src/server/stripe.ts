@@ -123,4 +123,80 @@ async function updateSubscription(
   }
 }
 
-export { getCustomer, getSession, getSubscription, updateSubscription };
+/**
+ * Retrieve payment intent line items from Stripe
+ * @param data.paymentIntentId - Stripe payment itent id
+ * @param logger - Instance used for logging
+ * @returns Stripe payment line item records
+ */
+async function getPaymentIntentLineItems(
+  data: { paymentIntentId: string },
+  logger: Logger = defaultLogger,
+) {
+  const childLogger = logger.child({
+    step: 'get_stripe_payment_itent_line_items',
+  });
+
+  const { paymentIntentId } = data;
+
+  try {
+    childLogger.debug('Retriving payment intent line items from Stripe');
+
+    const paymentIntentLineItems = (
+      await stripe.paymentIntents.listAmountDetailsLineItems(paymentIntentId)
+    ).data;
+    childLogger.debug(
+      paymentIntentLineItems,
+      'Retrieved payment intent line items',
+    );
+
+    return paymentIntentLineItems;
+  } catch (error) {
+    childLogger.error(error);
+
+    return;
+  }
+}
+
+/**
+ * Generate Stripe promotion code for specified coupon
+ * @param data.couponId - Stripe coupon id
+ * @param logger - Instance used for logging
+ * @returns Stripe payment line item records
+ */
+async function generatePromotionCode(
+  data: { couponId: string },
+  logger: Logger = defaultLogger,
+) {
+  const childLogger = logger.child({ step: 'generate_stripe_promo_code' });
+
+  const { couponId } = data;
+
+  try {
+    childLogger.debug('Creating promotion code in Stripe');
+
+    const promotionCode = await stripe.promotionCodes.create({
+      promotion: {
+        type: 'coupon',
+        coupon: couponId,
+      },
+      max_redemptions: 1,
+    });
+    childLogger.debug(promotionCode, 'Created promotion code in Stripe');
+
+    return promotionCode.code;
+  } catch (error) {
+    childLogger.error(error);
+
+    return;
+  }
+}
+
+export {
+  getCustomer,
+  getSession,
+  getSubscription,
+  updateSubscription,
+  getPaymentIntentLineItems,
+  generatePromotionCode,
+};
