@@ -329,6 +329,7 @@ async function sendGiftCardEmail(
     recipientEmail: string;
     promoCode: string;
     targetPaymentLink: string;
+    tier: number;
   },
   logger: Logger = defaultLogger,
 ) {
@@ -341,9 +342,11 @@ async function sendGiftCardEmail(
     recipientEmail,
     promoCode,
     targetPaymentLink,
+    tier,
   } = data;
 
   const date = new Date().toLocaleString('en-US');
+  const tierName = getTierName(tier);
 
   try {
     await transporter.sendMail({
@@ -373,7 +376,7 @@ async function sendGiftCardEmail(
               </a>
 
               <p>Hi ${recipientName},</p>
-              <p>${senderName} has sent you a gift card for the Streets For All Membership Club!</p>
+              <p>${senderName} has sent you a gift card for a ${tierName} Tier membership to the Streets For All Membership Club!</p>
 
               <p>Use this button to start your membership.</p>
 

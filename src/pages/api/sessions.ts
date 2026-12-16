@@ -230,7 +230,12 @@ export default async function handler(
         typeof session.payment_intent === 'string'
       ) {
         const paymentIntentId = session.payment_intent;
+
         const senderName = session.customer_details?.name;
+        const senderEmail = session.customer_details?.email;
+        const amount = session.amount_subtotal || 0;
+        const interval = 'year';
+        const tier = calculateTier({ amount, interval }, logger);
 
         // Add to logger
         logger.setBindings({
@@ -291,7 +296,13 @@ export default async function handler(
             (field) => field.key === 'recipientemail',
           )?.text?.value;
 
-          if (!senderName || !promoCode || !recipientName || !recipientEmail)
+          if (
+            !senderName ||
+            !senderEmail ||
+            !promoCode ||
+            !recipientName ||
+            !recipientEmail
+          )
             continue;
 
           await sendGiftCardEmail(
@@ -301,9 +312,19 @@ export default async function handler(
               recipientEmail,
               promoCode,
               targetPaymentLink,
+              tier,
             },
             logger,
           );
+
+          // Record update in DB
+          const update = `*${senderName}* puchased a *Tier ${tier}* gift card.`;
+          const memberUpdate = {
+            email: senderEmail,
+            newTier: 0,
+            update,
+          };
+          await setMemberUpdate(memberUpdate, logger);
         }
 
         return res.status(200).send('Checkout completed');
