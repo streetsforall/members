@@ -3,7 +3,7 @@ import pino from 'pino';
 import Stripe from 'stripe';
 import { buffer } from 'micro';
 import { setMemberShirt, setMemberUpdate } from '@/server/db';
-import { sendGiftCardEmail, sendWelcomeEmail } from '@/server/email';
+import { sendGiftCardGifteeEmail, sendGiftCardGifterEmail, sendWelcomeEmail } from '@/server/email';
 import { createOrder, ShirtSize } from '@/server/printful';
 import { addToMailingList } from '@/server/mailchimp';
 import {
@@ -305,11 +305,23 @@ export default async function handler(
           )
             continue;
 
-          await sendGiftCardEmail(
+          await sendGiftCardGifteeEmail(
             {
-              senderName,
-              recipientName,
-              recipientEmail,
+              gifterName: senderName,
+              gifteeName: recipientName,
+              gifteeEmail: recipientEmail,
+              promoCode,
+              targetPaymentLink,
+              tier,
+            },
+            logger,
+          );
+
+          await sendGiftCardGifterEmail(
+            {
+              gifterName: senderName,
+              gifterEmail: senderEmail,
+              gifteeName: recipientName,
               promoCode,
               targetPaymentLink,
               tier,

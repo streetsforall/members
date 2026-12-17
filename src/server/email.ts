@@ -314,19 +314,19 @@ async function sendLoginEmail(
 
 /**
  * Send email to gift card recipient
- * @param data.senderName - Sender name
- * @param data.recipientName - Recipient name
- * @param data.recipientEmail - Recipient email
+ * @param data.gifterName - Gift card sender name
+ * @param data.gifteeName - Gift card recipient name
+ * @param data.gifteeEmail - Gift card recipient email
  * @param data.promoCode - Gift card code
  * @param data.targetPaymentLink - Payment link where gift card can be used
  * @param logger - Instance used for logging
  * @returns
  */
-async function sendGiftCardEmail(
+async function sendGiftCardGifteeEmail(
   data: {
-    senderName: string;
-    recipientName: string;
-    recipientEmail: string;
+    gifterName: string;
+    gifteeName: string;
+    gifteeEmail: string;
     promoCode: string;
     targetPaymentLink: string;
     tier: number;
@@ -334,12 +334,12 @@ async function sendGiftCardEmail(
   logger: Logger = defaultLogger,
 ) {
   // Create logger instance for request
-  const childLogger = logger.child({ step: 'send_gift_card_email' });
+  const childLogger = logger.child({ step: 'send_gift_card_giftee_email' });
 
   const {
-    senderName,
-    recipientName,
-    recipientEmail,
+    gifterName,
+    gifteeName,
+    gifteeEmail,
     promoCode,
     targetPaymentLink,
     tier,
@@ -351,7 +351,7 @@ async function sendGiftCardEmail(
   try {
     await transporter.sendMail({
       from: `"Streets For All Membership" ${process.env.EMAIL_FROM}`,
-      to: recipientEmail,
+      to: gifteeEmail,
       subject: `You received a subscription to the Streets For All Membership Club!`,
       html: `
         <html>
@@ -375,8 +375,8 @@ async function sendGiftCardEmail(
                 />
               </a>
 
-              <p>Hi ${recipientName},</p>
-              <p>${senderName} has sent you a gift card for a ${tierName} Tier membership to the Streets For All Membership Club!</p>
+              <p>Hi ${gifteeName},</p>
+              <p>${gifterName} has sent you a gift card for a ${tierName} Tier membership to the Streets For All Membership Club!</p>
 
               <p>Use this button to start your membership.</p>
 
@@ -408,7 +408,7 @@ async function sendGiftCardEmail(
               </button>
 
               <p>
-                If the button does not work, try using this code on the checkout page: ${promoCode}
+                If the button does not work, try using this code on the <a target="_blank" href="${targetPaymentLink}">checkout page</a>: ${promoCode}
               </p>
 
               <br />
@@ -436,8 +436,8 @@ async function sendGiftCardEmail(
     await recordEmail(
       {
         date,
-        type: 'gift card email',
-        email: recipientEmail,
+        type: 'gift card giftee email',
+        email: gifteeEmail,
         isSuccessful: true,
       },
       childLogger,
@@ -452,4 +452,112 @@ async function sendGiftCardEmail(
   }
 }
 
-export { sendWelcomeEmail, sendLoginEmail, sendGiftCardEmail };
+/**
+ * Send email to gift card sender
+ * @param data.gifterName - Gift card sender name
+ * @param data.gifterEmail - Gift card sender email
+ * @param data.gifteeName - Gift card recipient name
+ * @param data.promoCode - Gift card code
+ * @param data.targetPaymentLink - Payment link where gift card can be used
+ * @param logger - Instance used for logging
+ * @returns
+ */
+async function sendGiftCardGifterEmail(
+  data: {
+    gifterName: string;
+    gifterEmail: string;
+    gifteeName: string;
+    promoCode: string;
+    targetPaymentLink: string;
+    tier: number;
+  },
+  logger: Logger = defaultLogger,
+) {
+  // Create logger instance for request
+  const childLogger = logger.child({ step: 'send_gift_card_gifter_email' });
+
+  const {
+    gifterName,
+    gifterEmail,
+    gifteeName,
+    promoCode,
+    targetPaymentLink,
+    tier,
+  } = data;
+
+  const date = new Date().toLocaleString('en-US');
+  const tierName = getTierName(tier);
+
+  try {
+    await transporter.sendMail({
+      from: `"Streets For All Membership" ${process.env.EMAIL_FROM}`,
+      to: gifterEmail,
+      subject: `Thanks for purchasing a gift card for the Streets For All Membership Club!`,
+      html: `
+        <html>
+          <body>
+            <div
+              style="
+                font-size: 1.2rem;
+                padding: 1rem 2rem;
+                max-width: 30rem;
+                margin: auto;
+                font-family:
+                  Helvetica Neue,
+                  Arial,
+                  sans-serif;
+              "
+            >
+              <a target="_blank" href="https://members.streetsforall.org/">
+                <img
+                  style="max-width: 50%; margin: auto; width: 15rem; display: block"
+                  src="cid:logo"
+                />
+              </a>
+
+              <p>Hi ${gifterName},</p>
+
+              <p>Thanks for sending ${gifteeName} a gift card for a <a target="_blank" rel="noopener noreferrer" href="${targetPaymentLink}">${tierName} Tier</a> membership to the Streets For All Membership Club!</p>
+
+              <p>It has been sent to them automatically; but just in case, here's the promo code: ${promoCode}</p>
+
+              <p>
+                Thank you for supporting our ongoing advocacy,<br />
+                - The Streets For All team<br />
+                🚎 🚲 👩🏻‍🦽🚶🏾🌳
+              </p>
+            </div>
+          </body>
+        </html>
+      `,
+      attachments: [
+        {
+          filename: 'members_club_logo.png',
+          path: `${process.env.ROOT_URL}/members_club_logo.png`,
+          cid: 'logo',
+        },
+      ],
+    });
+
+    childLogger.info('Gift card email successfully sent');
+
+    await recordEmail(
+      {
+        date,
+        type: 'gift card gifter email',
+        email: gifterEmail,
+        isSuccessful: true,
+      },
+      childLogger,
+    );
+
+    // Empty return to prevent user enumeration
+    return;
+  } catch (error) {
+    childLogger.error(error);
+
+    throw error;
+  }
+}
+
+export { sendWelcomeEmail, sendLoginEmail, sendGiftCardGifteeEmail, sendGiftCardGifterEmail };
