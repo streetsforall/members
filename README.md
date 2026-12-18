@@ -103,6 +103,66 @@ This will send the event to the sandbox, which should then forward it back to yo
 > [!CAUTION]
 > We currently do not have non-production environments for Printful or Mailchimp. So be sure to immediately cancel any orders that are created in Printful, and archive any contacts that are created in Mailchimp.
 
+## Gift cards
+
+### Overview
+
+We sell virtual "gift cards" that allow one person (gifter) to purchase a subscription for someone else (giftee). The giftee can then apply the gift card to a membership.
+
+![](https://github.com/user-attachments/assets/19dcadfd-304e-4be1-8d3c-b9a1ef3d71be)
+
+The gift cards are set up as one-time purchase products, and there is one for each membership tier they're meant to convey.
+
+They are made possible by Stripe [coupons and promotion codes](https://docs.stripe.com/billing/subscriptions/coupons). A coupon is the actual discount (a combination of an amount, the duration, the product). A promotion code is a code that allows a purchaser to apply the associated discount. Multiple promotion codes can be configured for a particular coupon.
+
+In our environment, we have one coupon for each of the membership tiers. Whenever someone purchases a gift card, our webhook generates a promotion code for the coupon that's associated with the tier the gift card's for.
+
+### Flow
+
+![](https://github.com/user-attachments/assets/3ec87d66-9171-4645-9ccd-ca0fb0d67de8)
+
+1. The gift card sender (gifter) purchases a gift card through the Stripe pricing table embedded on the `/gift-cards` page. The checkout page collects their information as well as the name and email of the intended gift card recipient (giftee).
+2. The purchase triggers the `checkout.session.completed` webhook.
+3. The webhook code in `sessions.ts` first distinguishes between recurring purchases (which would lead to the normal subscription flow) or one-time purchases (indicating this gift card flow).
+4. If the gift card flow continues, it checks the product code of the item in the order against the configured `GIFT_CARD_TIER_<#>_PRODUCT_ID` environment variables to confirm the item is a gift card.
+5. It then calls Stripe to generate a random promotion code for the coupon configured in the `GIFT_CARD_TIER_<#>_COUPON_ID` environment variable associated with the tier from the first environment variable.
+6. Then the webhook sends emails to the gifter and the giftee. The emails contain the promotion code as well as the Stripe payment link where the giftee can apply it to the membership tier the gift card was for. This payment link is configured in the associated `GIFT_CARD_TIER_<#>_TARGET_PAYMENT_LINK` environment variable.
+7. When the giftee uses the promotion code on the payment link page, the normal subscription flow is triggered (but with a $0 charge for the duration of the coupon).
+
+### Configuration
+
+Gift cards for all three tiers have already been configured, but these steps are here for reference. To add a new gift card:
+
+1. Configure the gift card:
+   1. In Stripe, create a new product for the gift card.
+      - The price should be the annual amount, and it should be a one-time payment.
+   2. Use its product id for the `GIFT_CARD_TIER_<#>_PRODUCT_ID` environment variable.
+   3. Create a payment link and/or pricing table for the gift card.
+      - Collect customers' billing address
+      - Collect phone numbers
+      - Add custom fields for "Recipient Name" and "Recipient Email" (_**It's important to keep this naming convention, because it's hardcoded in the webhook.**_)
+2. Configure the coupon:
+   1. In Stripe, create a new coupon (**Coupons** tab on the **Product catalog** page).
+      - It should be configured for either 100% off for 12 months or a fixed amount equivalant to the gift card for one invoice.
+      - **Apply to specific products** should be set to the membership tier it's for.
+   2. Use the coupon id for the `GIFT_CARD_TIER_<#>_COUPON_ID` environment variable.
+3. Configure the membership to accept the gift card:
+   1. Enable promotion codes on the subscription payment link and or pricing table.
+   2. Use membership payment link URL for the `GIFT_CARD_TIER_<#>_TARGET_PAYMENT_LINK` environment variable. (This will be the page to which the giftee will be pointed to start their membership.)
+
+The steps above should be repeated for each tier's gift card. Therefore, the three environment variables above need to be set for each of the three tiers:
+
+Tier|Gift Card Product Id|Membership Coupon Id|Membership Payment Link
+-|-|-|-
+1|`GIFT_CARD_TIER_1_PRODUCT_ID`|`GIFT_CARD_TIER_1_COUPON_ID`|`GIFT_CARD_TIER_1_TARGET_PAYMENT_LINK`
+2|`GIFT_CARD_TIER_2_PRODUCT_ID`|`GIFT_CARD_TIER_2_COUPON_ID`|`GIFT_CARD_TIER_2_TARGET_PAYMENT_LINK`
+3|`GIFT_CARD_TIER_3_PRODUCT_ID`|`GIFT_CARD_TIER_3_COUPON_ID`|`GIFT_CARD_TIER_3_TARGET_PAYMENT_LINK`
+
+Additionally, the following environment variables are required to display the pricing tables:
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`: This is just required for publishing anything on the front-end.
+- `STRIPE_SUBSCRIPTION_PRICING_TABLE_ID`: This is for the normal subscription tier pricing table.
+- `STRIPE_GIFT_CARD_PRICING_TABLE_ID`: This is for the pricing table of the gift cards.
+
 ## Analytics
 
 In order to track metrics about subscriptions, analytics are collected when a new member signs up. To faciliate this, there is a custom `/confirmation` page that Stripe redirects the user to after the checkout process is complete.
