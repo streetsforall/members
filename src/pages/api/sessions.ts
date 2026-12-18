@@ -20,22 +20,22 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 const endpointSecret = process.env.STRIPE_SESSIONS_HOOK_SECRET as string;
 
 const giftCardTier1ProductId = process.env
-  .GIFT_CARD_TIER_1_PRODUCT_ID as string;
-const giftCardTier1CouponId = process.env.GIFT_CARD_TIER_1_COUPON_ID as string;
+  .STRIPE_GIFT_CARD_TIER_1_PRODUCT_ID as string;
+const giftCardTier1CouponId = process.env.STRIPE_GIFT_CARD_TIER_1_COUPON_ID as string;
 const giftCardTier1TargetPaymentLink = process.env
-  .GIFT_CARD_TIER_1_TARGET_PAYMENT_LINK as string;
+  .STRIPE_GIFT_CARD_TIER_1_TARGET_PAYMENT_LINK as string;
 
 const giftCardTier2ProductId = process.env
-  .GIFT_CARD_TIER_2_PRODUCT_ID as string;
-const giftCardTier2CouponId = process.env.GIFT_CARD_TIER_2_COUPON_ID as string;
+  .STRIPE_GIFT_CARD_TIER_2_PRODUCT_ID as string;
+const giftCardTier2CouponId = process.env.STRIPE_GIFT_CARD_TIER_2_COUPON_ID as string;
 const giftCardTier2TargetPaymentLink = process.env
-  .GIFT_CARD_TIER_2_TARGET_PAYMENT_LINK as string;
+  .STRIPE_GIFT_CARD_TIER_2_TARGET_PAYMENT_LINK as string;
 
 const giftCardTier3ProductId = process.env
-  .GIFT_CARD_TIER_3_PRODUCT_ID as string;
-const giftCardTier3CouponId = process.env.GIFT_CARD_TIER_3_COUPON_ID as string;
+  .STRIPE_GIFT_CARD_TIER_3_PRODUCT_ID as string;
+const giftCardTier3CouponId = process.env.STRIPE_GIFT_CARD_TIER_3_COUPON_ID as string;
 const giftCardTier3TargetPaymentLink = process.env
-  .GIFT_CARD_TIER_3_TARGET_PAYMENT_LINK as string;
+  .STRIPE_GIFT_CARD_TIER_3_TARGET_PAYMENT_LINK as string;
 
 export const config = {
   api: {
