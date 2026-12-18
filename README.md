@@ -111,6 +111,37 @@ We sell virtual "gift cards" that allow one person (gifter) to purchase a subscr
 
 ![](https://github.com/user-attachments/assets/19dcadfd-304e-4be1-8d3c-b9a1ef3d71be)
 
+<details>
+<summary>Diagram source</summary>
+
+Editor at https://mermaid.live
+
+```
+---
+config:
+  theme: redux-dark-color
+---
+usecase-beta
+direction LR
+
+actor Gifter
+actor Giftee
+Purchase("Purchase gift card")
+Send("Promo code sent to giftee (and gifter)")
+Use("Apply promo code to subscription")
+Subscribe("Normal subscription flow")
+
+Gifter --> Purchase
+Purchase --> Send
+Send --> Gifter
+Send --> Giftee
+
+Giftee --> Use
+Use --> Subscribe
+```
+
+</details>
+
 The gift cards are set up as one-time purchase products, and there is one for each membership tier they're meant to convey.
 
 They are made possible by Stripe [coupons and promotion codes](https://docs.stripe.com/billing/subscriptions/coupons). A coupon is the actual discount (a combination of an amount, the duration, the product). A promotion code is a code that allows a purchaser to apply the associated discount. Multiple promotion codes can be configured for a particular coupon.
@@ -120,6 +151,47 @@ In our environment, we have one coupon for each of the membership tiers. Wheneve
 ### Flow
 
 ![](https://github.com/user-attachments/assets/3ec87d66-9171-4645-9ccd-ca0fb0d67de8)
+
+<details>
+<summary>Diagram source</summary>
+
+Editor at https://mermaid.live
+
+```
+---
+config:
+  theme: redux-dark-color
+---
+sequenceDiagram
+    autonumber
+    actor Gifter
+    actor Giftee
+    participant PricingTable as Gift Card Pricing Table
+    participant Webhook as Webook (session)
+    participant Stripe
+
+    activate Gifter
+    Gifter->>PricingTable: Purchase gift card
+
+    Note over PricingTable: Collect recipient name and email
+
+    PricingTable->>Webhook: Session completed
+
+    Webhook->>Webhook: Confirm one-time purchase (not subscription)
+    Webhook->>Webhook: Check product purchased against configured gift card product ids
+    Webhook->>Stripe: Generate new promo code
+    Stripe->>Stripe: Create promo code under coupon configured for the gift card tier
+    Stripe-->>Webhook: Promo code
+
+    Webhook-->>Gifter: Send email
+    deactivate Gifter
+
+    activate Giftee
+    Webhook-->>Giftee: Send email
+    deactivate Giftee
+```
+
+</details>
 
 1. The gift card sender (gifter) purchases a gift card through the Stripe pricing table embedded on the `/gift-cards` page. The checkout page collects their information as well as the name and email of the intended gift card recipient (giftee).
 2. The purchase triggers the `checkout.session.completed` webhook.
