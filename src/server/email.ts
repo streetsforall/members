@@ -376,9 +376,14 @@ async function sendGiftCardGifteeEmail(
               </a>
 
               <p>Hi ${gifteeName},</p>
-              <p>${gifterName} has sent you a gift card for a ${tierName} Tier membership to the Streets For All Membership Club!</p>
 
-              <p>Use this button to start your membership.</p>
+              <p>Welcome to the Streets For All Membership Club!</p>
+
+              <p>You've been gifted this annual membership by ${gifterName}.</p>
+
+              <p>This recurring contribution will directly help us continue our mission to make the streets of Los Angeles, San Francisco, and California safe for all modes of transportation.</p>
+
+              <p>To access your perks, including merch, please start your membership at this link. It's good for one year. After that, it is a reoccurring donation you can choose to keep or cancel.</p>
 
               <button
                 style="
@@ -407,11 +412,9 @@ async function sendGiftCardGifteeEmail(
                 </a>
               </button>
 
-              <p>
-                If the button does not work, try using this code on the <a target="_blank" href="${targetPaymentLink}">checkout page</a>: ${promoCode}
-              </p>
+              <p>Having trouble with the button? Here is your one-time gift code:</p>
 
-              <br />
+              <p>${promoCode}</p>
 
               <p>
                 Thank you for supporting our ongoing advocacy,<br />
@@ -517,9 +520,13 @@ async function sendGiftCardGifterEmail(
 
               <p>Hi ${gifterName},</p>
 
-              <p>Thanks for sending ${gifteeName} a gift card for a <a target="_blank" rel="noopener noreferrer" href="${targetPaymentLink}">${tierName} Tier</a> membership to the Streets For All Membership Club!</p>
+              <p>Thank you for gifting someone a Streets for All Membership!</p>
 
-              <p>It has been sent to them automatically; but just in case, here's the promo code: ${promoCode}</p>
+              <p>This recurring contribution will directly help us continue our mission to make the streets of Los Angeles, San Francisco, and California safe for all modes of transportation.</p>
+
+              <p>We've already sent the recipient a link to start their membership, but if they have any issues, they can use this one-time gift code:</p>
+
+              <p>${promoCode}</p>
 
               <p>
                 Thank you for supporting our ongoing advocacy,<br />
