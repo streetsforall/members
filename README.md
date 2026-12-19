@@ -109,7 +109,7 @@ This will send the event to the sandbox, which should then forward it back to yo
 
 We sell virtual "gift cards" that allow one person (gifter) to purchase a subscription for someone else (giftee). The giftee can then apply the gift card to a membership.
 
-![](https://github.com/user-attachments/assets/19dcadfd-304e-4be1-8d3c-b9a1ef3d71be)
+![](https://github.com/user-attachments/assets/9fa2f49f-1488-4a1a-8799-b247f759a81a)
 
 <details>
 <summary>Diagram source</summary>
@@ -150,7 +150,7 @@ In our environment, we have one coupon for each of the membership tiers. Wheneve
 
 ### Flow
 
-![](https://github.com/user-attachments/assets/3ec87d66-9171-4645-9ccd-ca0fb0d67de8)
+![](https://github.com/user-attachments/assets/07eef9a8-713d-43c3-a081-b4ec002a5ae0)
 
 <details>
 <summary>Diagram source</summary>
