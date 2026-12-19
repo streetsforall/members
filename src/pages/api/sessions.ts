@@ -3,7 +3,11 @@ import pino from 'pino';
 import Stripe from 'stripe';
 import { buffer } from 'micro';
 import { setMemberShirt, setMemberUpdate } from '@/server/db';
-import { sendGiftCardGifteeEmail, sendGiftCardGifterEmail, sendWelcomeEmail } from '@/server/email';
+import {
+  sendGiftCardGifteeEmail,
+  sendGiftCardGifterEmail,
+  sendWelcomeEmail,
+} from '@/server/email';
 import { createOrder, ShirtSize } from '@/server/printful';
 import { addToMailingList } from '@/server/mailchimp';
 import {
@@ -21,19 +25,22 @@ const endpointSecret = process.env.STRIPE_SESSIONS_HOOK_SECRET as string;
 
 const giftCardTier1ProductId = process.env
   .STRIPE_GIFT_CARD_TIER_1_PRODUCT_ID as string;
-const giftCardTier1CouponId = process.env.STRIPE_GIFT_CARD_TIER_1_COUPON_ID as string;
+const giftCardTier1CouponId = process.env
+  .STRIPE_GIFT_CARD_TIER_1_COUPON_ID as string;
 const giftCardTier1TargetPaymentLink = process.env
   .STRIPE_GIFT_CARD_TIER_1_TARGET_PAYMENT_LINK as string;
 
 const giftCardTier2ProductId = process.env
   .STRIPE_GIFT_CARD_TIER_2_PRODUCT_ID as string;
-const giftCardTier2CouponId = process.env.STRIPE_GIFT_CARD_TIER_2_COUPON_ID as string;
+const giftCardTier2CouponId = process.env
+  .STRIPE_GIFT_CARD_TIER_2_COUPON_ID as string;
 const giftCardTier2TargetPaymentLink = process.env
   .STRIPE_GIFT_CARD_TIER_2_TARGET_PAYMENT_LINK as string;
 
 const giftCardTier3ProductId = process.env
   .STRIPE_GIFT_CARD_TIER_3_PRODUCT_ID as string;
-const giftCardTier3CouponId = process.env.STRIPE_GIFT_CARD_TIER_3_COUPON_ID as string;
+const giftCardTier3CouponId = process.env
+  .STRIPE_GIFT_CARD_TIER_3_COUPON_ID as string;
 const giftCardTier3TargetPaymentLink = process.env
   .STRIPE_GIFT_CARD_TIER_3_TARGET_PAYMENT_LINK as string;
 
@@ -304,6 +311,15 @@ export default async function handler(
             !recipientEmail
           )
             continue;
+
+          logger.info(
+            {
+              step: 'complete_checkout',
+              amount: amount / 100,
+              tier,
+            },
+            'Checkout completed',
+          );
 
           await sendGiftCardGifteeEmail(
             {
