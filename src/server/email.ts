@@ -312,4 +312,259 @@ async function sendLoginEmail(
   }
 }
 
-export { sendWelcomeEmail, sendLoginEmail };
+/**
+ * Send email to gift card recipient
+ * @param data.gifterName - Gift card sender name
+ * @param data.gifteeName - Gift card recipient name
+ * @param data.gifteeEmail - Gift card recipient email
+ * @param data.promoCode - Gift card code
+ * @param data.targetPaymentLink - Payment link where gift card can be used
+ * @param logger - Instance used for logging
+ * @returns
+ */
+async function sendGiftCardGifteeEmail(
+  data: {
+    gifterName: string;
+    gifteeName: string;
+    gifteeEmail: string;
+    promoCode: string;
+    targetPaymentLink: string;
+    tier: number;
+  },
+  logger: Logger = defaultLogger,
+) {
+  // Create logger instance for request
+  const childLogger = logger.child({ step: 'send_gift_card_giftee_email' });
+
+  const {
+    gifterName,
+    gifteeName,
+    gifteeEmail,
+    promoCode,
+    targetPaymentLink,
+    tier,
+  } = data;
+
+  const date = new Date().toLocaleString('en-US');
+  const tierName = getTierName(tier);
+
+  try {
+    await transporter.sendMail({
+      from: `"Streets For All Membership" ${process.env.EMAIL_FROM}`,
+      to: gifteeEmail,
+      subject: `You received a subscription to the Streets For All Membership Club!`,
+      html: `
+        <html>
+          <body>
+            <div
+              style="
+                font-size: 1.2rem;
+                padding: 1rem 2rem;
+                max-width: 30rem;
+                margin: auto;
+                font-family:
+                  Helvetica Neue,
+                  Arial,
+                  sans-serif;
+              "
+            >
+              <a target="_blank" href="https://members.streetsforall.org/">
+                <img
+                  style="max-width: 50%; margin: auto; width: 15rem; display: block"
+                  src="cid:logo"
+                />
+              </a>
+
+              <p>Hi ${gifteeName},</p>
+
+              <p>Welcome to the Streets For All Membership Club!</p>
+
+              <p>You've been gifted this annual membership by ${gifterName}.</p>
+
+              <p>This recurring contribution will directly help us continue our mission to make the streets of Los Angeles, San Francisco, and California safe for all modes of transportation.</p>
+
+              <p>To access your perks, including merch, please start your membership at this link. It's good for one year. After that, it is a reoccurring donation you can choose to keep or cancel.</p>
+
+              <button
+                style="
+                  font-family:
+                    Helvetica Neue,
+                    Arial,
+                    sans-serif;
+                  font-size: 1.1rem;
+                  padding: 1rem 1.5rem;
+                  background-color: #0032ff;
+                  border-color: #183963;
+                  border-radius: 1rem;
+                  margin: auto;
+                  color: white;
+                  display: block;
+                  border: none;
+                "
+              >
+                <a
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style="cursor: pointer; color: white; text-decoration: none"
+                  href="${targetPaymentLink}?prefilled_promo_code=${promoCode}"
+                >
+                  Join
+                </a>
+              </button>
+
+              <p>Having trouble with the button? Here is your one-time gift code:</p>
+
+              <p>${promoCode}</p>
+
+              <p>
+                Thank you for supporting our ongoing advocacy,<br />
+                - The Streets For All team<br />
+                🚎 🚲 👩🏻‍🦽🚶🏾🌳
+              </p>
+            </div>
+          </body>
+        </html>
+      `,
+      attachments: [
+        {
+          filename: 'members_club_logo.png',
+          path: `${process.env.ROOT_URL}/members_club_logo.png`,
+          cid: 'logo',
+        },
+      ],
+    });
+
+    childLogger.info('Gift card email successfully sent');
+
+    await recordEmail(
+      {
+        date,
+        type: 'gift card giftee email',
+        email: gifteeEmail,
+        isSuccessful: true,
+      },
+      childLogger,
+    );
+
+    // Empty return to prevent user enumeration
+    return;
+  } catch (error) {
+    childLogger.error(error);
+
+    throw error;
+  }
+}
+
+/**
+ * Send email to gift card sender
+ * @param data.gifterName - Gift card sender name
+ * @param data.gifterEmail - Gift card sender email
+ * @param data.gifteeName - Gift card recipient name
+ * @param data.promoCode - Gift card code
+ * @param data.targetPaymentLink - Payment link where gift card can be used
+ * @param logger - Instance used for logging
+ * @returns
+ */
+async function sendGiftCardGifterEmail(
+  data: {
+    gifterName: string;
+    gifterEmail: string;
+    gifteeName: string;
+    promoCode: string;
+    targetPaymentLink: string;
+    tier: number;
+  },
+  logger: Logger = defaultLogger,
+) {
+  // Create logger instance for request
+  const childLogger = logger.child({ step: 'send_gift_card_gifter_email' });
+
+  const {
+    gifterName,
+    gifterEmail,
+    gifteeName,
+    promoCode,
+    targetPaymentLink,
+    tier,
+  } = data;
+
+  const date = new Date().toLocaleString('en-US');
+  const tierName = getTierName(tier);
+
+  try {
+    await transporter.sendMail({
+      from: `"Streets For All Membership" ${process.env.EMAIL_FROM}`,
+      to: gifterEmail,
+      subject: `Thanks for purchasing a gift card for the Streets For All Membership Club!`,
+      html: `
+        <html>
+          <body>
+            <div
+              style="
+                font-size: 1.2rem;
+                padding: 1rem 2rem;
+                max-width: 30rem;
+                margin: auto;
+                font-family:
+                  Helvetica Neue,
+                  Arial,
+                  sans-serif;
+              "
+            >
+              <a target="_blank" href="https://members.streetsforall.org/">
+                <img
+                  style="max-width: 50%; margin: auto; width: 15rem; display: block"
+                  src="cid:logo"
+                />
+              </a>
+
+              <p>Hi ${gifterName},</p>
+
+              <p>Thank you for gifting someone a Streets for All Membership!</p>
+
+              <p>This recurring contribution will directly help us continue our mission to make the streets of Los Angeles, San Francisco, and California safe for all modes of transportation.</p>
+
+              <p>We've already sent the recipient a link to start their membership, but if they have any issues, they can use this one-time gift code:</p>
+
+              <p>${promoCode}</p>
+
+              <p>
+                Thank you for supporting our ongoing advocacy,<br />
+                - The Streets For All team<br />
+                🚎 🚲 👩🏻‍🦽🚶🏾🌳
+              </p>
+            </div>
+          </body>
+        </html>
+      `,
+      attachments: [
+        {
+          filename: 'members_club_logo.png',
+          path: `${process.env.ROOT_URL}/members_club_logo.png`,
+          cid: 'logo',
+        },
+      ],
+    });
+
+    childLogger.info('Gift card email successfully sent');
+
+    await recordEmail(
+      {
+        date,
+        type: 'gift card gifter email',
+        email: gifterEmail,
+        isSuccessful: true,
+      },
+      childLogger,
+    );
+
+    // Empty return to prevent user enumeration
+    return;
+  } catch (error) {
+    childLogger.error(error);
+
+    throw error;
+  }
+}
+
+export { sendWelcomeEmail, sendLoginEmail, sendGiftCardGifteeEmail, sendGiftCardGifterEmail };

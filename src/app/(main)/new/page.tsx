@@ -1,10 +1,11 @@
+import StripePricingTable from '../../components/StripePricingTable';
 
-import StripePricingTable from "../../components/pricing_table"
+const subscriptionPricingTableId = process.env.STRIPE_SUBSCRIPTION_PRICING_TABLE_ID as string;
 
-export default function pricingPage() {
-    return (
-        <div>
-            <StripePricingTable />
-        </div>
-    )
+export default function Page() {
+  return (
+    <div>
+      <StripePricingTable pricingTableId={subscriptionPricingTableId} />
+    </div>
+  );
 }
